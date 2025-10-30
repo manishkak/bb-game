@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bomb Game</title>
+<style>
+  body {
+    background-color: #222;
+    color: white;
+    font-family: monospace;
+    text-align: center;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  #game {
+    position: relative;
+    width: 500px;
+    height: 400px;
+    margin: 50px auto;
+    border: 2px solid white;
+    background-color: #333;
+  }
+
+  #bar {
+    position: absolute;
+    top: 20px;
+    width: 50px;
+    height: 20px;
+    background-color: cyan;
+  }
+
+  #bomb {
+    position: absolute;
+    width: 10px;
+    height: 20px;
+    color: yellow;
+    font-weight: bold;
+  }
+
+  #target {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: bold;
+    font-size: 24px;
+    color: red;
+  }
+
+  #message {
+    margin-top: 20px;
+    font-size: 20px;
+    height: 30px;
+  }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="bar"></div>
+  <div id="target">D</div>
+</div>
+<div id="message"></div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+  const gameWidth = $('#game').width();
+  const barWidth = $('#bar').width();
+  const target = $('#target');
+  const bombChar = 'V';
+  let bar = $('#bar');
+  let bomb = null;
+
+  let barPos = 0;
+  let barSpeed = 3;
+  let movingRight = true;
+  let gameRunning = false;
+  let bombDropped = false;
+  let bombInterval;
+
+  function moveBar() {
+    if(!gameRunning) return;
+    if(movingRight) {
+      barPos += barSpeed;
+      if(barPos + barWidth >= gameWidth) movingRight = false;
+    } else {
+      barPos -= barSpeed;
+      if(barPos <= 0) movingRight = true;
+    }
+    bar.css('left', barPos + 'px');
+  }
+
+  function dropBomb() {
+    if(bombDropped) return;
+    bombDropped = true;
+    bomb = $('<div id="bomb">' + bombChar + '</div>');
+    $('#game').append(bomb);
+    let bombPos = { top: 40, left: barPos + barWidth/2 - 5 };
+
+    bomb.css({ top: bombPos.top + 'px', left: bombPos.left + 'px' });
+
+    bombInterval = setInterval(() => {
+      bombPos.top += 5;
+      bomb.css('top', bombPos.top + 'px');
+
+      // Check collision
+      const targetPos = target.position();
+      const targetWidth = target.width();
+      const targetHeight = target.height();
+
+      if(bombPos.top + 20 >= targetPos.top && 
+         bombPos.left + 10 >= targetPos.left && 
+         bombPos.left <= targetPos.left + targetWidth) {
+        $('#message').text('Success!');
+        clearInterval(bombInterval);
+      } else if(bombPos.top > $('#game').height()) {
+        $('#message').text('Target Missed!');
+        clearInterval(bombInterval);
+      }
+    }, 30);
+  }
+
+  function resetGame() {
+    if(bomb) bomb.remove();
+    bomb = null;
+    bombDropped = false;
+    barPos = 0;
+    movingRight = true;
+    $('#bar').css('left', barPos + 'px');
+    $('#message').text('');
+    gameRunning = true;
+  }
+
+  $(document).keydown(function(e) {
+    if(e.key === "Enter") {
+      if(!gameRunning) {
+        resetGame();
+      } else if(!bombDropped) {
+        dropBomb();
+      } else {
+        resetGame();
+      }
+    }
+  });
+
+  setInterval(moveBar, 20);
+});
+</script>
+
+</body>
+</html>
